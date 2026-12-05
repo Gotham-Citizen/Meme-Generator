@@ -19,6 +19,8 @@
   },
   "export": {
     "downloadPng": "⬇️ 下载 PNG",
-    "previewExport": "👁️ 预览导出"
+    "previewExport": "👁️ 预览导出",
+    "failedDownload": "无法下载表情包，请重试。",
+    "failedPreview": "无法预览表情包，请重试。"
   }
 }

@@ -19,6 +19,8 @@
   },
   "export": {
     "downloadPng": "⬇️ Download PNG",
-    "previewExport": "👁️ Preview Export"
+    "previewExport": "👁️ Preview Export",
+    "failedDownload": "Could not download the meme. Please try again.",
+    "failedPreview": "Could not preview the meme. Please try again."
   }
 }

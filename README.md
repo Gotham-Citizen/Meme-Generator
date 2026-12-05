@@ -24,11 +24,13 @@ Click the image above or [here](https://gotham-citizen.github.io/Meme-Generator/
 - 📥 **Export as PNG** - Download your created meme as a PNG image file
 - 👁️ **Preview Export** - View your exported meme in a new browser window before downloading
 - 💅 **Authentic Meme Style** - Impact font, uppercase text, white fill with black outline/shadow for that classic meme look
+- 🌐 **Three Languages** - English, Chinese and Spanish UI, picked automatically from the browser language
 - ⚠️ **Loading & Error States** - Friendly loading message while fetching templates and an error message if the API request fails
 
 ## 🛠️ Tech Stack
 
-- **React** — UI library (hooks: `useState`, `useEffect`, `useRef`)
+- **React** — UI library (hooks: `useState`, `useEffect`, `useRef`, `useCallback`)
+- **TypeScript** — strict typing across components, the Imgflip API response and i18n keys
 - **Imgflip API** (`api.imgflip.com/get_memes`) — Source of meme templates
 - **CSS Grid & Flexbox** — Responsive form and control layout
 - **Karla** (Google Font) — Body/UI typeface
@@ -72,16 +74,29 @@ npm run preview
 npm run lint
 ```
 
+### Type check
+
+```bash
+npm run typecheck
+```
+
+`npm run build` runs the type check first, so a production build fails on any TypeScript error.
+
 ## 📁 Project Structure
 
 ```
 meme-generator/
 ├── components/
-│   ├── Header.jsx       # App header with troll face logo
-│   └── Main.jsx          # Meme form, text inputs, pointer-based drag-and-drop, export functionality
+│   ├── Header.tsx        # App header with troll face logo
+│   └── Main.tsx          # Meme form, text inputs, pointer-based drag-and-drop, export functionality
 ├── src/
-│   ├── App.jsx           # Root component
-│   └── index.jsx         # React entry point
+│   ├── App.tsx           # Root component
+│   ├── main.tsx          # React entry point
+│   ├── types.ts          # Shared types (meme state, custom text boxes, API response)
+│   ├── i18next.d.ts      # Makes translation keys type-checked
+│   └── utils/
+│       ├── i18n.ts       # i18next setup and language detection
+│       └── locales/      # en / zh / es translations
 ├── styles/
 │   └── index.css         # Global styles (form, controls, draggable text, meme container)
 ├── media/
@@ -90,8 +105,10 @@ meme-generator/
 │   ├── demo.gif          # Animated GIF showing app functionality
 │   └── demo-video.mp4    # Demo video showing app usage
 ├── index.html            # HTML entry point
-├── vite.config.js        # Vite configuration
-├── eslint.config.js      # ESLint configuration
+├── vite.config.ts        # Vite configuration
+├── tsconfig.json         # App TypeScript configuration
+├── tsconfig.node.json    # TypeScript configuration for the Vite config
+├── eslint.config.js      # ESLint configuration (typescript-eslint)
 ├── package.json          # Dependencies and scripts
 └── package-lock.json     # Locked dependencies
 ```
@@ -100,7 +117,7 @@ meme-generator/
 
 1. On mount, the app fetches the list of popular meme templates from the Imgflip API.
 2. A default meme image and placeholder top/bottom text are shown.
-3. Edit the **Top Text** and **Bottom Text** fields, or click **"+ Add Text Box"** to add additional custom text fields (they're laid out two per row, alternating columns).
+3. Edit the **Top Text** and **Bottom Text** fields, or click **"+ Add Text Box"** to add additional custom text fields (they fill the form's two-column grid, two per row, and stack into a single full-width column on screens 500px wide or narrower).
 4. **Drag any text** on the meme preview to reposition it — positions are stored as percentages so they stay correct if the image resizes.
 5. Use the **+ / −** buttons to scale all text at once, or click the font size value itself to type an exact number.
 6. Click **"Get a new meme image 🖼"** to swap in a different random template while keeping all your text, positions, and font sizes intact.
@@ -111,3 +128,4 @@ meme-generator/
 
 - The font size display and custom text inputs use placeholder/default-value logic: leaving a field empty on blur restores its previous default rather than staying blank.
 - Dragging is implemented with pointer events (`pointerdown`/`pointermove`/`pointerup`) rather than the native HTML5 drag-and-drop API, so it works consistently across browsers and on both desktop and touch screens.
+- The UI language follows `navigator.language` on load (English fallback); there is no in-app language switcher.

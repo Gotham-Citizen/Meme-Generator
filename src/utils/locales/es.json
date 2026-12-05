@@ -19,6 +19,8 @@
   },
   "export": {
     "downloadPng": "⬇️ Descargar PNG",
-    "previewExport": "👁️ Vista previa de exportación"
+    "previewExport": "👁️ Vista previa de exportación",
+    "failedDownload": "No se pudo descargar el meme. Inténtalo de nuevo.",
+    "failedPreview": "No se pudo previsualizar el meme. Inténtalo de nuevo."
   }
 }
