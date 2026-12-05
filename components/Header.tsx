@@ -6,8 +6,9 @@ export default function Header() {
 
     return (
         <header className="header">
-            <img 
-                src={trollFace} 
+            <img
+                src={trollFace}
+                alt=""
             />
             <h1>{t("header.title")}</h1>
         </header>
