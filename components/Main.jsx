@@ -554,16 +554,10 @@ export default function Main() {
 
                 {/* Custom Text Inputs - Each takes a column */}
                 {customTexts.map((customText, index) => {
-                    // Determine grid position
-                    // If even index, place in first column, if odd, place in second column
-                    const isFirstColumn = index % 2 === 0;
-                    const gridColumn = isFirstColumn ? 1 : 2;
-                    
                     return (
                         <div 
                             key={customText.id} 
                             className="custom-text-wrapper"
-                            style={{ gridColumn: gridColumn }}
                         >
                             <label>{t("main.customText", { index: index + 1 })}
                                 <div className="custom-text-input">
