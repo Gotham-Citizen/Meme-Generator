@@ -8,6 +8,7 @@ import type {
     MemeState,
     MemeTemplate,
 } from "../src/types"
+import { downloadCanvas, openPreview, renderMeme } from "../src/utils/exportMeme"
 
 const MIN_FONT_SIZE = 0.5
 const MAX_FONT_SIZE = 5
@@ -223,137 +224,14 @@ export default function Main() {
         if (event.currentTarget.value === "") setTextField(field, defaultValue)
     }
 
-    function drawTexts(ctx: CanvasRenderingContext2D, rect: DOMRect) {
-        function drawTextWithShadow(
-            text: string,
-            x: number,
-            y: number,
-            fontSize: number,
-            color = "white",
-        ) {
-            ctx.textAlign = "center"
-            ctx.textBaseline = "middle"
-            ctx.font = `${fontSize * 16}px impact, sans-serif`
-
-            // matches .draggable's letter-spacing: 1px (if supported by the browser)
-            if ("letterSpacing" in ctx) {
-                ctx.letterSpacing = "1px"
-            }
-
-            // Matches CSS text-shadow exactly, in the same order:
-            // 2px 2px 0, -2px -2px 0, 2px -2px 0, -2px 2px 0,
-            // 0 2px 0, 2px 0 0, 0 -2px 0, -2px 0 0, 2px 2px 5px
-            const shadows: Array<[number, number, number]> = [
-                [2, 2, 0], [-2, -2, 0], [2, -2, 0], [-2, 2, 0],
-                [0, 2, 0], [2, 0, 0], [0, -2, 0], [-2, 0, 0],
-                [2, 2, 5], // final blurred layer, drawn on top like in CSS
-            ]
-
-            ctx.shadowColor = "black"
-            for (const [offsetX, offsetY, blur] of shadows) {
-                ctx.shadowOffsetX = offsetX
-                ctx.shadowOffsetY = offsetY
-                ctx.shadowBlur = blur
-                ctx.fillStyle = "black"
-                ctx.fillText(text, x, y)
-            }
-
-            // reset shadow state before drawing the actual fill text
-            ctx.shadowColor = "transparent"
-            ctx.shadowOffsetX = 0
-            ctx.shadowOffsetY = 0
-            ctx.shadowBlur = 0
-
-            ctx.fillStyle = color
-            ctx.fillText(text, x, y)
-        }
-
-        drawTextWithShadow(
-            meme.topText.toUpperCase(),
-            (meme.topTextX / 100) * rect.width,
-            (meme.topTextY / 100) * rect.height,
-            meme.fontSize,
-        )
-
-        drawTextWithShadow(
-            meme.bottomText.toUpperCase(),
-            (meme.bottomTextX / 100) * rect.width,
-            (meme.bottomTextY / 100) * rect.height,
-            meme.fontSize,
-        )
-
-        for (const customText of customTexts) {
-            drawTextWithShadow(
-                customText.text.toUpperCase(),
-                (customText.x / 100) * rect.width,
-                (customText.y / 100) * rect.height,
-                customText.fontSize || meme.fontSize,
-            )
-        }
-    }
-
-    /** Fetches the template and paints it, plus every caption, onto a 2x canvas. */
-    async function loadAndDrawImage(imageUrl: string, container: HTMLElement) {
-        const response = await fetch(imageUrl)
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-        const blob = await response.blob()
-        const objectUrl = URL.createObjectURL(blob)
-        const image = new Image()
-
-        try {
-            await new Promise<void>((resolve, reject) => {
-                image.onload = () => resolve()
-                image.onerror = () => reject(new Error("Failed to load image"))
-                image.src = objectUrl
-            })
-
-            const rect = container.getBoundingClientRect()
-            const canvas = document.createElement("canvas")
-            const scaleFactor = 2
-            canvas.width = rect.width * scaleFactor
-            canvas.height = rect.height * scaleFactor
-
-            const ctx = canvas.getContext("2d")
-            if (!ctx) throw new Error("Canvas 2D context is unavailable")
-
-            ctx.scale(scaleFactor, scaleFactor)
-            ctx.drawImage(image, 0, 0, rect.width, rect.height)
-            drawTexts(ctx, rect)
-
-            return canvas
-        } finally {
-            URL.revokeObjectURL(objectUrl)
-        }
-    }
-
-    function downloadCanvas(canvas: HTMLCanvasElement, filename = "image.png") {
-        const link = document.createElement("a")
-        link.download = filename
-        link.href = canvas.toDataURL("image/png")
-
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-    }
-
     /** Opens the finished meme as an image in a new tab. */
     async function exportAsDataURL() {
         const memeElement = memeRef.current
         if (!memeElement) return
 
         try {
-            const canvas = await loadAndDrawImage(meme.imageUrl, memeElement)
-            const preview = window.open("", "_blank")
-            if (!preview) throw new Error("The preview window was blocked")
-
-            preview.document.title = t("header.title")
-
-            const image = preview.document.createElement("img")
-            image.src = canvas.toDataURL("image/png")
-            image.alt = t("header.title")
-            image.style.maxWidth = "100%"
-            preview.document.body.appendChild(image)
+            const canvas = await renderMeme(meme.imageUrl, memeElement, meme, customTexts)
+            openPreview(canvas, t("header.title"))
         } catch (exportError) {
             console.error("Export error:", exportError)
             alert(t("export.failedPreview"))
@@ -366,7 +244,7 @@ export default function Main() {
         if (!memeElement) return
 
         try {
-            const canvas = await loadAndDrawImage(meme.imageUrl, memeElement)
+            const canvas = await renderMeme(meme.imageUrl, memeElement, meme, customTexts)
             downloadCanvas(canvas, "meme.png")
         } catch (exportError) {
             console.error("Export error:", exportError)
